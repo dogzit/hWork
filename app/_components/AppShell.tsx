@@ -11,7 +11,8 @@ import MobileAdminPill from "./MobileAdminPill";
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  const isAuthPage = pathname.startsWith("/auth/");
+  // Багшийн хуудсууд өөрийн header-тэй, сурагчийн навигаци хэрэггүй
+  const isAuthPage = pathname.startsWith("/auth/") || pathname.startsWith("/teacher");
 
   if (isAuthPage) {
     return <>{children}</>;

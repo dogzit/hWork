@@ -46,8 +46,9 @@ const PUBLIC_API = [
   "/api/auth/forgot-pin",
   "/api/auth/me",
   "/api/qr/",
+  "/api/teacher/join",
 ];
-const PUBLIC_PAGES = ["/auth/login", "/auth/signup"];
+const PUBLIC_PAGES = ["/auth/login", "/auth/signup", "/teacher/join"];
 const PUBLIC_PAGE_PREFIXES = ["/bus/ticket/"];
 
 export async function middleware(req: NextRequest) {
@@ -109,6 +110,10 @@ export async function middleware(req: NextRequest) {
       role !== "ADMIN" &&
       userName.toLowerCase() !== "admin"
     ) {
+      return NextResponse.redirect(new URL("/", req.url));
+    }
+    // Багшийн хэсэг: зөвхөн TEACHER эрхтэй хэрэглэгч
+    if (pathname.startsWith("/teacher") && role !== "TEACHER") {
       return NextResponse.redirect(new URL("/", req.url));
     }
   }

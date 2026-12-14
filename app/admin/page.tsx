@@ -14,6 +14,7 @@ import {
   Bus,
   ScanLine,
   Users,
+  GraduationCap,
   BookOpen,
   Clock,
   Newspaper,
@@ -114,6 +115,14 @@ const NAV_CARDS = [
     title: "Хэрэглэгчийн эрх",
     desc: "Хэнийг админ болгох, эрх хасах",
     href: "/admin/users",
+  },
+  {
+    icon: <GraduationCap size={20} className="text-white" />,
+    gradient: "from-amber-500 to-orange-500",
+    glow: "bg-amber-500",
+    title: "Багш урих",
+    desc: "Багшид \"Хамгийн хамгийн\" нэгтгэл харах эрх өгөх",
+    href: "/admin/teachers",
   },
 ];
 

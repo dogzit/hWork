@@ -11,6 +11,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const storedName = localStorage.getItem("name");
 
+    // Багшийн урилгын хуудас: нэвтэрсэн эсэхээс үл хамааран нээлттэй
+    if (pathname === "/teacher/join") {
+      setChecking(false);
+      return;
+    }
+
     // 1. Зөвшөөрөгдөх замуудыг тодорхойлно (Эдгээр хуудсан дээр шалгахгүй)
     const publicPaths = ["/auth/login", "/auth/signup"];
     const isPublicPath = publicPaths.includes(pathname);
@@ -47,7 +53,9 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
           router.replace(
             data.role === "ADMIN" || data.name?.toLowerCase() === "admin"
               ? "/admin"
-              : "/",
+              : data.role === "TEACHER"
+                ? "/teacher"
+                : "/",
           );
         } else {
           localStorage.removeItem("name");

@@ -49,7 +49,13 @@ export default function LoginPage() {
       .then((data) => {
         if (cancelled) return;
         if (data?.authenticated) {
-          router.push(data.role === "ADMIN" || data.name?.toLowerCase() === "admin" ? "/admin" : "/");
+          router.push(
+            data.role === "ADMIN" || data.name?.toLowerCase() === "admin"
+              ? "/admin"
+              : data.role === "TEACHER"
+                ? "/teacher"
+                : "/",
+          );
         } else {
           localStorage.removeItem("name");
           localStorage.removeItem("role");
@@ -99,7 +105,9 @@ export default function LoginPage() {
       router.push(
         (data.role ?? "USER") === "ADMIN" || data.name.toLowerCase() === "admin"
           ? "/admin"
-          : "/",
+          : data.role === "TEACHER"
+            ? "/teacher"
+            : "/",
       );
     } catch {
       toast.error("Сервертэй холбогдож чадсангүй.");

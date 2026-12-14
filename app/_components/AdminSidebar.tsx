@@ -13,6 +13,7 @@ import {
   Database,
   Shield,
   ArrowRight,
+  GraduationCap,
 } from "lucide-react";
 
 const items: { icon: LucideIcon; label: string; href: string }[] = [
@@ -21,6 +22,7 @@ const items: { icon: LucideIcon; label: string; href: string }[] = [
   { icon: Plus, label: "Шинэ даалгавар", href: "/admin/homework/add" },
   { icon: CalendarDays, label: "Хуваарь", href: "/admin/timeTable" },
   { icon: Users, label: "Хэрэглэгчийн эрх", href: "/admin/users" },
+  { icon: GraduationCap, label: "Багш урих", href: "/admin/teachers" },
   { icon: Bus, label: "Автобус", href: "/admin/bus" },
   { icon: ScanLine, label: "QR унших", href: "/admin/bus/verify" },
   { icon: Database, label: "Өгөгдөл", href: "/admin/data" },

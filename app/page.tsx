@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { BookOpen, Clock, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import BusSeatPanel from "./_components/BusSeatPanel";
+import SuperlativesPanel from "./_components/SuperlativesPanel";
 import AppHeader from "./_components/AppHeader";
 
 const MON_DAYS = ["Ням", "Даваа", "Мягмар", "Лхагва", "Пүрэв", "Баасан", "Бямба"];
@@ -128,13 +128,13 @@ export default function HomePage() {
           </button>
         </div>
 
-        {/* Bus booking panel */}
+        {/* 12-р ангийн "Хамгийн хамгийн" санал асуулга */}
         <div
           className={`transition-all duration-700 delay-200 ${
             mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`}
         >
-          <BusSeatPanel />
+          <SuperlativesPanel />
         </div>
       </div>
     </div>

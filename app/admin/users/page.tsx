@@ -129,6 +129,7 @@ export default function AdminUsersPage() {
           <div className="space-y-2">
             {users.map((u) => {
               const isAdmin = u.role === "ADMIN";
+              const isTeacher = u.role === "TEACHER";
               const isMe = u.name.toLowerCase() === me;
               const busy = toggling === u.name;
               return (
@@ -182,28 +183,30 @@ export default function AdminUsersPage() {
                         }`}
                     >
                       {isAdmin ? <Shield size={10} /> : <UserIcon size={10} />}
-                      {isAdmin ? "Админ" : "Хэрэглэгч"}
+                      {isAdmin ? "Админ" : isTeacher ? "Багш" : "Хэрэглэгч"}
                     </span>
-                    <button
-                      onClick={() => toggleRole(u)}
-                      disabled={busy || isMe}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95
-                        ${isAdmin
-                          ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
-                          : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
-                        }
-                        ${busy ? "opacity-60" : ""}
-                        disabled:opacity-40 disabled:cursor-not-allowed`}
-                      title={isMe ? "Өөрийн эрхийг хасах боломжгүй" : undefined}
-                    >
-                      {busy ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : isAdmin ? (
-                        "Эрх хасах"
-                      ) : (
-                        "Админ болгох"
-                      )}
-                    </button>
+                    {!isTeacher && (
+                      <button
+                        onClick={() => toggleRole(u)}
+                        disabled={busy || isMe}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95
+                          ${isAdmin
+                            ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
+                            : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
+                          }
+                          ${busy ? "opacity-60" : ""}
+                          disabled:opacity-40 disabled:cursor-not-allowed`}
+                        title={isMe ? "Өөрийн эрхийг хасах боломжгүй" : undefined}
+                      >
+                        {busy ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : isAdmin ? (
+                          "Эрх хасах"
+                        ) : (
+                          "Админ болгох"
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

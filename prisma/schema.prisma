@@ -201,3 +201,25 @@ enum Day {
   THURSDAY
   FRIDAY
 }
+
+// --- 12-р ангийн "Хамгийн хамгийн" санал асуулга ---
+// Сурагч бүр 1 санал (дахин илгээвэл шинэчлэгдэнэ).
+// answers: [{ categoryId: string, nominees: [{ fullName: string, reason: string }] }]
+model SuperlativeBallot {
+  id        String   @id @default(nanoid())
+  voterName String   @unique
+  answers   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Багшийг урих код. Админ үүсгэж, багш /teacher/join?code=... холбоосоор бүртгүүлнэ.
+model TeacherInvite {
+  id        String    @id @default(nanoid())
+  code      String    @unique
+  createdBy String
+  usedBy    String?
+  usedAt    DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+}
