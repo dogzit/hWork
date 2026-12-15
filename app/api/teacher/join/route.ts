@@ -1,31 +1,25 @@
 import prisma from "@/lib/prisma";
 import {
-  createAuthToken,
-  hashPin,
-  isValidPin,
-  makePinSalt,
-  normalizePin,
-  setAuthTokenCookie,
-} from "@/lib/auth";
+  MIN_PASSWORD_LEN,
+  createTeacherToken,
+  hashPassword,
+  isValidEmail,
+  normalizeEmail,
+  setTeacherCookie,
+} from "@/lib/teacherAuth";
 import { NextRequest, NextResponse } from "next/server";
 
 type ApiError = { error: string };
 
 class InviteError extends Error {}
 
-async function findValidInvite(code: string) {
-  if (!code) return null;
-  const invite = await prisma.teacherInvite.findUnique({ where: { code } });
-  if (!invite || invite.usedBy || invite.expiresAt.getTime() < Date.now()) return null;
-  return invite;
-}
-
 /** GET /api/teacher/join?code=... — урилгын код хүчинтэй эсэх (public) */
 export async function GET(req: NextRequest) {
   try {
     const code = req.nextUrl.searchParams.get("code")?.trim() ?? "";
-    const invite = await findValidInvite(code);
-    return NextResponse.json({ valid: !!invite });
+    const invite = code ? await prisma.teacherInvite.findUnique({ where: { code } }) : null;
+    const valid = !!invite && !invite.usedBy && invite.expiresAt.getTime() > Date.now();
+    return NextResponse.json({ valid });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Server error" } satisfies ApiError, { status: 500 });
@@ -34,61 +28,45 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/teacher/join (public)
- * Body: { code, name, fullName, pin }
- * Урилгын кодоор TEACHER эрхтэй бүртгэл үүсгээд нэвтрүүлнэ. Код 1 удаа ашиглагдана.
+ * Body: { code, email, fullName, password }
+ * Урилгын кодоор багшийн бүртгэл үүсгээд нэвтрүүлнэ. Код 1 удаа ашиглагдана.
  */
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
     const code = typeof body?.code === "string" ? body.code.trim() : "";
-    const name = typeof body?.name === "string" ? body.name.trim() : "";
     const fullName = typeof body?.fullName === "string" ? body.fullName.trim().slice(0, 100) : "";
-    const pin = body?.pin;
+    const password = typeof body?.password === "string" ? body.password : "";
 
-    if (!name || name.length > 40) {
-      return NextResponse.json({ error: "Хэрэглэгчийн нэр шаардлагатай" } satisfies ApiError, {
-        status: 400,
-      });
-    }
-    if (name.toLowerCase() === "admin") {
-      return NextResponse.json({ error: "Энэ нэрийг ашиглах боломжгүй" } satisfies ApiError, {
-        status: 400,
-      });
+    if (!isValidEmail(body?.email)) {
+      return NextResponse.json({ error: "Зөв email оруулна уу" } satisfies ApiError, { status: 400 });
     }
     if (!fullName) {
-      return NextResponse.json({ error: "Бүтэн нэр шаардлагатай" } satisfies ApiError, {
-        status: 400,
-      });
+      return NextResponse.json({ error: "Бүтэн нэрээ оруулна уу" } satisfies ApiError, { status: 400 });
     }
-    if (!isValidPin(pin)) {
+    if (password.length < MIN_PASSWORD_LEN || password.length > 200) {
       return NextResponse.json(
-        { error: "PIN 4 эсвэл 6 оронтой байх ёстой" } satisfies ApiError,
+        { error: `Нууц үг дор хаяж ${MIN_PASSWORD_LEN} тэмдэгт` } satisfies ApiError,
         { status: 400 },
       );
     }
+    const email = normalizeEmail(body!.email as string);
+    const { salt, hash } = hashPassword(password);
 
-    const pinSalt = makePinSalt();
-    const pinHash = hashPin(normalizePin(pin), pinSalt);
-
-    const user = await prisma.$transaction(async (tx) => {
+    const teacher = await prisma.$transaction(async (tx) => {
       // Кодыг атомаар "ашигласан" болгоно → 2 хүн зэрэг ашиглаж чадахгүй
       const claimed = await tx.teacherInvite.updateMany({
         where: { code, usedBy: null, expiresAt: { gt: new Date() } },
-        data: { usedBy: name, usedAt: new Date() },
+        data: { usedBy: email, usedAt: new Date() },
       });
       if (claimed.count !== 1) throw new InviteError();
-
-      return tx.user.create({
-        data: { name, fullName, pinSalt, pinHash, role: "TEACHER" },
+      return tx.teacher.create({
+        data: { email, fullName, passwordHash: hash, passwordSalt: salt },
       });
     });
 
-    const token = await createAuthToken({ id: user.id, name: user.name, role: user.role });
-    const res = NextResponse.json(
-      { ok: true, name: user.name, role: user.role },
-      { status: 201 },
-    );
-    setAuthTokenCookie(res, token);
+    const res = NextResponse.json({ ok: true, name: teacher.fullName }, { status: 201 });
+    setTeacherCookie(res, await createTeacherToken(teacher));
     return res;
   } catch (e) {
     if (e instanceof InviteError) {
@@ -98,7 +76,7 @@ export async function POST(req: NextRequest) {
       );
     }
     if ((e as { code?: string } | undefined)?.code === "P2002") {
-      return NextResponse.json({ error: "Энэ нэр бүртгэлтэй байна" } satisfies ApiError, {
+      return NextResponse.json({ error: "Энэ email бүртгэлтэй байна" } satisfies ApiError, {
         status: 409,
       });
     }

@@ -17,9 +17,8 @@ export async function GET(req: NextRequest) {
   try {
     const [invites, teachers] = await Promise.all([
       prisma.teacherInvite.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-      prisma.user.findMany({
-        where: { role: "TEACHER" },
-        select: { name: true, fullName: true, createdAt: true },
+      prisma.teacher.findMany({
+        select: { id: true, email: true, fullName: true, createdAt: true },
         orderBy: { createdAt: "asc" },
       }),
     ]);

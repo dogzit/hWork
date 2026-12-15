@@ -2,17 +2,18 @@
 
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { toast } from "sonner";
 import { GraduationCap, Loader2 } from "lucide-react";
+
+const MIN_PASSWORD_LEN = 8;
 
 function JoinForm() {
   const params = useSearchParams();
   const code = params.get("code")?.trim() ?? "";
   const [valid, setValid] = useState<boolean | null>(code ? null : false);
-  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
-  const [pin, setPin] = useState("");
-  const [pin2, setPin2] = useState("");
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,16 +28,17 @@ function JoinForm() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!name.trim()) return setError("Нэвтрэх нэрээ оруулна уу.");
     if (!fullName.trim()) return setError("Бүтэн нэрээ оруулна уу.");
-    if (!/^\d{4}$|^\d{6}$/.test(pin)) return setError("PIN 4 эсвэл 6 оронтой тоо байна.");
-    if (pin !== pin2) return setError("PIN таарахгүй байна.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Зөв email оруулна уу.");
+    if (password.length < MIN_PASSWORD_LEN)
+      return setError(`Нууц үг дор хаяж ${MIN_PASSWORD_LEN} тэмдэгт байна.`);
+    if (password !== password2) return setError("Нууц үг таарахгүй байна.");
     setLoading(true);
     try {
       const res = await fetch("/api/teacher/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code, name: name.trim(), fullName: fullName.trim(), pin }),
+        body: JSON.stringify({ code, email: email.trim(), fullName: fullName.trim(), password }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -44,9 +46,6 @@ function JoinForm() {
         setLoading(false);
         return;
       }
-      localStorage.setItem("name", data.name.toLowerCase());
-      localStorage.setItem("role", data.role ?? "TEACHER");
-      toast.success("Тавтай морилно уу, багшаа! 🎓");
       window.location.href = "/teacher";
     } catch {
       setError("Сервертэй холбогдож чадсангүй.");
@@ -55,7 +54,7 @@ function JoinForm() {
   }
 
   const inputCls =
-    "w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-sm outline-none focus:border-amber-500/50 transition-colors";
+    "w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-sm outline-none focus:border-amber-500/60 transition-colors";
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex items-center justify-center p-5">
@@ -65,7 +64,7 @@ function JoinForm() {
             <GraduationCap size={26} className="text-white" />
           </div>
           <h1 className="text-xl font-black">Багшийн бүртгэл</h1>
-          <p className="text-xs text-on-surface-muted mt-1">12Д ангийн вэб — багшийн хэсэг</p>
+          <p className="text-xs text-on-surface-muted mt-1">12Д анги — багшийн хэсэг</p>
         </div>
 
         {valid === null ? (
@@ -78,7 +77,7 @@ function JoinForm() {
             <p className="text-xs text-on-surface-muted mt-1">
               Холбоосын хугацаа дууссан эсвэл ашиглагдсан байна. Шинэ холбоос авна уу.
             </p>
-            <a href="/auth/login" className="inline-block mt-4 text-xs font-bold text-amber-400">
+            <a href="/teacher/login" className="inline-block mt-4 text-xs font-bold text-amber-500">
               Бүртгэлтэй бол нэвтрэх →
             </a>
           </div>
@@ -88,53 +87,51 @@ function JoinForm() {
             className="rounded-3xl border border-border-subtle bg-surface-elevated p-5 space-y-3"
           >
             <label className="block">
-              <span className="text-[11px] font-bold text-on-surface-muted">Нэвтрэх нэр</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={40}
-                autoCapitalize="none"
-                autoComplete="username"
-                placeholder="жишээ: bagsh"
-                className={`${inputCls} mt-1`}
-              />
-            </label>
-            <label className="block">
               <span className="text-[11px] font-bold text-on-surface-muted">Бүтэн нэр</span>
               <input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 maxLength={100}
+                autoComplete="name"
                 placeholder="Овог Нэр"
                 className={`${inputCls} mt-1`}
               />
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="text-[11px] font-bold text-on-surface-muted">PIN (4/6 оронтой)</span>
-                <input
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  inputMode="numeric"
-                  type="password"
-                  autoComplete="new-password"
-                  className={`${inputCls} mt-1 tracking-widest`}
-                />
-              </label>
-              <label className="block">
-                <span className="text-[11px] font-bold text-on-surface-muted">PIN давтах</span>
-                <input
-                  value={pin2}
-                  onChange={(e) => setPin2(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  inputMode="numeric"
-                  type="password"
-                  autoComplete="new-password"
-                  className={`${inputCls} mt-1 tracking-widest`}
-                />
-              </label>
-            </div>
+            <label className="block">
+              <span className="text-[11px] font-bold text-on-surface-muted">Email</span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                placeholder="bagsh@example.com"
+                className={`${inputCls} mt-1`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-bold text-on-surface-muted">
+                Нууц үг (дор хаяж {MIN_PASSWORD_LEN} тэмдэгт)
+              </span>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+                className={`${inputCls} mt-1`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-bold text-on-surface-muted">Нууц үг давтах</span>
+              <input
+                type="password"
+                value={password2}
+                onChange={(e) => setPassword2(e.target.value)}
+                autoComplete="new-password"
+                className={`${inputCls} mt-1`}
+              />
+            </label>
 
-            {error && <p className="text-xs text-red-400">{error}</p>}
+            {error && <p className="text-xs text-red-500">{error}</p>}
 
             <button
               type="submit"
@@ -144,7 +141,7 @@ function JoinForm() {
               {loading ? <Loader2 size={16} className="animate-spin" /> : "Бүртгүүлэх"}
             </button>
             <p className="text-[10px] text-on-surface-muted text-center">
-              Дараа нь энэ нэр, PIN-ээр ердийн нэвтрэх хуудсаар орно.
+              Дараа нь /teacher/login хуудсаар энэ email, нууц үгээр нэвтэрнэ.
             </p>
           </form>
         )}

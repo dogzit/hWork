@@ -14,7 +14,7 @@ type Invite = {
   expiresAt: string;
   createdAt: string;
 };
-type Teacher = { name: string; fullName: string | null; createdAt: string };
+type Teacher = { id: string; email: string; fullName: string; createdAt: string };
 
 function fmt(iso: string) {
   const d = new Date(iso);
@@ -28,6 +28,8 @@ export default function AdminTeachersPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [origin, setOrigin] = useState("");
+  const [form, setForm] = useState({ fullName: "", email: "", password: "" });
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -86,7 +88,41 @@ export default function AdminTeachersPage() {
     }
   };
 
+  const createTeacher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/teachers", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d?.error ?? "Алдаа гарлаа");
+      setTeachers((prev) => [...prev, d]);
+      setForm({ fullName: "", email: "", password: "" });
+      toast.success("Багшийн бүртгэл үүслээ. Email, нууц үгийг багшид өгнө үү.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Алдаа гарлаа");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeTeacher = async (t: Teacher) => {
+    if (!window.confirm(`${t.fullName} (${t.email}) багшийн бүртгэлийг хасах уу?`)) return;
+    const res = await fetch(`/api/admin/teachers?id=${encodeURIComponent(t.id)}`, { method: "DELETE" });
+    if (res.ok) {
+      setTeachers((prev) => prev.filter((x) => x.id !== t.id));
+      toast.success("Хасагдлаа");
+    } else {
+      toast.error("Хасаж чадсангүй");
+    }
+  };
+
   const now = Date.now();
+  const inputCls =
+    "w-full rounded-xl bg-surface-elevated border border-border px-3 py-2.5 text-sm outline-none focus:border-amber-500/60";
 
   return (
     <div className="min-h-screen bg-surface text-on-surface font-sans">
@@ -119,9 +155,50 @@ export default function AdminTeachersPage() {
           Шинэ урилгын холбоос үүсгэх
         </button>
         <p className="text-xs text-on-surface-muted -mt-4">
-          Холбоос 7 хоног хүчинтэй, зөвхөн 1 удаа ашиглагдана. Багшид илгээхэд тэр өөрийн нэр, PIN-ээ
-          үүсгэнэ.
+          Холбоос 7 хоног хүчинтэй, зөвхөн 1 удаа ашиглагдана. Багш өөрийн email, нууц үгээ үүсгэнэ.
+          Нэвтрэх хаяг: <span className="font-mono">{origin}/teacher/login</span>
         </p>
+
+        <form
+          onSubmit={createTeacher}
+          className="rounded-2xl border border-border-subtle bg-surface-elevated p-4 space-y-2"
+        >
+          <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-muted">
+            Эсвэл шууд бүртгэх
+          </p>
+          <input
+            value={form.fullName}
+            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+            placeholder="Багшийн бүтэн нэр"
+            className={inputCls}
+          />
+          <div className="grid sm:grid-cols-2 gap-2">
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="Email"
+              autoComplete="off"
+              className={inputCls}
+            />
+            <input
+              type="text"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="Нууц үг (8+ тэмдэгт)"
+              autoComplete="new-password"
+              className={inputCls}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold border border-amber-500/40 text-amber-500 hover:bg-amber-500/10 disabled:opacity-60 transition-colors"
+          >
+            {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+            Багш бүртгэх
+          </button>
+        </form>
 
         {loading ? (
           <div className="flex justify-center py-10">
@@ -139,16 +216,23 @@ export default function AdminTeachersPage() {
                 <div className="space-y-2">
                   {teachers.map((t) => (
                     <div
-                      key={t.name}
+                      key={t.id}
                       className="flex items-center gap-3 p-3 rounded-2xl border border-amber-500/20 bg-amber-500/5"
                     >
                       <GraduationCap size={16} className="text-amber-400" />
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-sm truncate">{t.fullName || t.name}</p>
-                        <p className="text-[10px] text-on-surface-muted">
-                          @{t.name} • {fmt(t.createdAt)}
+                        <p className="font-bold text-sm truncate">{t.fullName}</p>
+                        <p className="text-[10px] text-on-surface-muted truncate">
+                          {t.email} • {fmt(t.createdAt)}
                         </p>
                       </div>
+                      <button
+                        onClick={() => removeTeacher(t)}
+                        className="p-2 rounded-xl text-red-500 hover:bg-red-500/10 transition-colors"
+                        aria-label="Багшийг хасах"
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -166,7 +250,7 @@ export default function AdminTeachersPage() {
                   {invites.map((inv) => {
                     const expired = new Date(inv.expiresAt).getTime() < now;
                     const status = inv.usedBy
-                      ? { label: `Ашигласан: @${inv.usedBy}`, cls: "text-emerald-400" }
+                      ? { label: `Ашигласан: ${inv.usedBy}`, cls: "text-emerald-400" }
                       : expired
                         ? { label: "Хугацаа дууссан", cls: "text-on-surface-muted" }
                         : { label: `Хүчинтэй • ${fmt(inv.expiresAt)} хүртэл`, cls: "text-amber-400" };

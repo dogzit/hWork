@@ -34,7 +34,7 @@ export const SUPERLATIVE_CATEGORIES: SuperlativeCategory[] = [
   { id: "best-student", title: "Манай ангийн хамгийн шилдэг сурагч", emoji: "🏆" },
 ];
 
-export const MIN_NOMINEES = 1;
+export const MIN_NOMINEES = 2;
 export const MAX_NOMINEES = 3;
 export const MAX_NAME_LEN = 80;
 export const MAX_REASON_LEN = 300;

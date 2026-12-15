@@ -4,7 +4,8 @@ import {
   normalizeName,
   type BallotAnswer,
 } from "@/lib/superlatives";
-import { NextRequest, NextResponse } from "next/server";
+import { getTeacher } from "@/lib/teacherAuth";
+import { NextResponse } from "next/server";
 
 type ApiError = { error: string };
 
@@ -15,9 +16,9 @@ type Row = { name: string; votes: number; reasons: string[] };
  * Зөвхөн багш: категори бүрээр нэгтгэсэн дүн, шалтгаанууд, хэн санал өгсөн/өгөөгүй.
  * Хэн хэнд санал өгснийг харуулахгүй (нууцлал).
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
-    if (req.headers.get("x-user-role") !== "TEACHER") {
+    if (!(await getTeacher())) {
       return NextResponse.json({ error: "Зөвхөн багш харна" } satisfies ApiError, {
         status: 403,
       });

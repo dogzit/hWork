@@ -11,8 +11,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const storedName = localStorage.getItem("name");
 
-    // Багшийн урилгын хуудас: нэвтэрсэн эсэхээс үл хамааран нээлттэй
-    if (pathname === "/teacher/join") {
+    // Багшийн хэсэг тусдаа нэвтрэлттэй (teacher_jwt) — сурагчийн шалгалт хийхгүй
+    if (pathname === "/teacher" || pathname.startsWith("/teacher/")) {
       setChecking(false);
       return;
     }

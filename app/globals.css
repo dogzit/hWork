@@ -925,3 +925,11 @@ button:hover {
 .stagger-in > *:nth-child(8) { animation-delay: 0.4s; }
 .stagger-in > *:nth-child(9) { animation-delay: 0.45s; }
 .stagger-in > *:nth-child(10) { animation-delay: 0.5s; }
+
+/* Хэвтээ гүйлгэх жагсаалтын scrollbar-ийг нуух (санал асуулгын категори chip-үүд) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

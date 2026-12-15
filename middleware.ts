@@ -46,13 +46,38 @@ const PUBLIC_API = [
   "/api/auth/forgot-pin",
   "/api/auth/me",
   "/api/qr/",
-  "/api/teacher/join",
 ];
-const PUBLIC_PAGES = ["/auth/login", "/auth/signup", "/teacher/join"];
+const PUBLIC_PAGES = ["/auth/login", "/auth/signup"];
+
+// Багшийн хэсэг сурагчийнхаас тусдаа cookie (teacher_jwt) ашиглана
+const TEACHER_COOKIE_NAME = "teacher_jwt";
+const TEACHER_PUBLIC_API = ["/api/teacher/login", "/api/teacher/logout", "/api/teacher/join"];
+const TEACHER_PUBLIC_PAGES = ["/teacher/login", "/teacher/join"];
+
+async function isTeacher(req: NextRequest) {
+  const token = req.cookies.get(TEACHER_COOKIE_NAME)?.value;
+  if (!token) return false;
+  const payload = await verifyToken(token);
+  return payload?.typ === "teacher";
+}
 const PUBLIC_PAGE_PREFIXES = ["/bus/ticket/"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // --- Багшийн хэсэг: сурагчийн auth-аас үл хамаарна ---
+  if (pathname.startsWith("/api/teacher/")) {
+    if (TEACHER_PUBLIC_API.includes(pathname) || (await isTeacher(req))) {
+      return NextResponse.next();
+    }
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (pathname === "/teacher" || pathname.startsWith("/teacher/")) {
+    if (TEACHER_PUBLIC_PAGES.includes(pathname) || (await isTeacher(req))) {
+      return NextResponse.next();
+    }
+    return NextResponse.redirect(new URL("/teacher/login", req.url));
+  }
 
   if (PUBLIC_API.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
@@ -65,7 +90,8 @@ export async function middleware(req: NextRequest) {
     }
 
     const payload = await verifyToken(token);
-    if (!payload) {
+    // Багшийн token-ыг сурагчийн cookie болгон ашиглахыг хориглоно
+    if (!payload || payload.typ === "teacher") {
       return NextResponse.json({ error: "Invalid token" }, { status: 401 });
     }
 
@@ -94,7 +120,8 @@ export async function middleware(req: NextRequest) {
     }
 
     const payload = await verifyToken(token);
-    if (!payload) {
+    // Багшийн token-ыг сурагчийн cookie болгон ашиглахыг хориглоно
+    if (!payload || payload.typ === "teacher") {
       const loginUrl = new URL("/auth/login", req.url);
       const res = NextResponse.redirect(loginUrl);
       res.cookies.set(JWT_COOKIE_NAME, "", { maxAge: 0, path: "/" });
@@ -110,10 +137,6 @@ export async function middleware(req: NextRequest) {
       role !== "ADMIN" &&
       userName.toLowerCase() !== "admin"
     ) {
-      return NextResponse.redirect(new URL("/", req.url));
-    }
-    // Багшийн хэсэг: зөвхөн TEACHER эрхтэй хэрэглэгч
-    if (pathname.startsWith("/teacher") && role !== "TEACHER") {
       return NextResponse.redirect(new URL("/", req.url));
     }
   }

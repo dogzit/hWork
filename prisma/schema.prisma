@@ -215,6 +215,16 @@ model SuperlativeBallot {
   updatedAt DateTime @updatedAt
 }
 
+// Багшийн бүртгэл: сурагчийн User-ээс тусдаа, email + нууц үгээр /teacher/login-оор нэвтэрнэ.
+model Teacher {
+  id           String   @id @default(nanoid())
+  email        String   @unique
+  fullName     String
+  passwordHash String
+  passwordSalt String
+  createdAt    DateTime @default(now())
+}
+
 // Багшийг урих код. Админ үүсгэж, багш /teacher/join?code=... холбоосоор бүртгүүлнэ.
 model TeacherInvite {
   id        String    @id @default(nanoid())

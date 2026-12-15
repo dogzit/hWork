@@ -60,6 +60,10 @@ export async function verifyAuthToken(token: string) {
   const secret = getJwtSecret();
   const enc = new TextEncoder();
   const { payload } = await jwtVerify(token, enc.encode(secret));
+  // Багшийн token (teacher_jwt) сурагчийн нэвтрэлтэд хүчингүй
+  if ((payload as { typ?: unknown }).typ === "teacher") {
+    throw new Error("Teacher token is not a student token");
+  }
 
   return {
     userId: payload.sub,
