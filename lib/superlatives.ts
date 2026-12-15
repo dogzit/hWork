@@ -105,3 +105,13 @@ export function validateBallot(
   }
   return { ok: true, answers };
 }
+
+/**
+ * Хэн хэнд санал өгснийг (нууц биш дэлгэрэнгүй) харах эрхтэй ганц хэрэглэгч.
+ * Server талд x-user-name (JWT)-ээр шалгана; client тал зөвхөн холбоос харуулахад ашиглана.
+ */
+export const VOTE_DETAILS_VIEWER = "zoloo";
+
+export function canSeeVoteDetails(userName: string | null | undefined) {
+  return (userName ?? "").toLowerCase() === VOTE_DETAILS_VIEWER;
+}

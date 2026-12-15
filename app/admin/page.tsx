@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import LogoutConfirm from "@/app/_components/LogoutConfirm";
 import AppHeader from "@/app/_components/AppHeader";
 import Skeleton from "@/app/_components/Skeleton";
+import { canSeeVoteDetails } from "@/lib/superlatives";
 import {
   LogOut,
   Calendar,
@@ -15,6 +16,7 @@ import {
   ScanLine,
   Users,
   GraduationCap,
+  Eye,
   BookOpen,
   Clock,
   Newspaper,
@@ -124,6 +126,15 @@ const NAV_CARDS = [
     desc: "Багшид \"Хамгийн хамгийн\" нэгтгэл харах эрх өгөх",
     href: "/admin/teachers",
   },
+  {
+    icon: <Eye size={20} className="text-white" />,
+    gradient: "from-amber-400 to-pink-500",
+    glow: "bg-pink-500",
+    title: "Хэн хэнд санал өгсөн",
+    desc: "Зөвхөн танд харагдана",
+    href: "/admin/votes",
+    onlyVoteViewer: true,
+  },
 ];
 
 const STAT_CARDS = (s: Stats["cards"]) => [
@@ -176,6 +187,13 @@ export default function AdminHomePage() {
   const [showLogout, setShowLogout] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  // "Хэн хэнд санал өгсөн" зөвхөн zoloo-д харагдана
+  const [canSeeVotes, setCanSeeVotes] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setCanSeeVotes(canSeeVoteDetails(localStorage.getItem("name"))), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -458,7 +476,7 @@ export default function AdminHomePage() {
         <section className="lg:hidden">
           <SectionHeader title="Хурдан үйлдэл" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {NAV_CARDS.map((card) => (
+            {NAV_CARDS.filter((c) => !("onlyVoteViewer" in c) || canSeeVotes).map((card) => (
               <button
                 key={card.href}
                 type="button"

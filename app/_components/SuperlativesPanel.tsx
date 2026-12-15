@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Loader2,
   Pencil,
+  Eye,
   Plus,
   Send,
   X,
@@ -110,7 +111,14 @@ function NamePicker({
   }, [students, taken, value]);
 
   const exact = students.some((s) => normalizeName(s) === normalizeName(value));
-  const showWarn = value.trim().length >= 2 && !exact && !open;
+  const typed = value.trim().replace(/\s+/g, " ");
+  // Жагсаалтад байхгүй нэрийг сурагч өөрөө бичиж болно
+  const canWriteOwn = typed.length >= 2 && !exact;
+  const items: { value: string; own: boolean }[] = [
+    ...options.map((o) => ({ value: o, own: false })),
+    ...(canWriteOwn ? [{ value: typed, own: true }] : []),
+  ];
+  const showNote = canWriteOwn && !open;
 
   const pick = (s: string) => {
     onChange(s);
@@ -131,16 +139,16 @@ function NamePicker({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={(e) => {
-            if (!open || options.length === 0) return;
+            if (!open || items.length === 0) return;
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              setActive((a) => (a + 1) % options.length);
+              setActive((a) => (a + 1) % items.length);
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
-              setActive((a) => (a - 1 + options.length) % options.length);
+              setActive((a) => (a - 1 + items.length) % items.length);
             } else if (e.key === "Enter") {
               e.preventDefault();
-              pick(options[active]);
+              pick(items[Math.min(active, items.length - 1)].value);
             } else if (e.key === "Escape") {
               setOpen(false);
             }
@@ -167,36 +175,51 @@ function NamePicker({
         )}
       </div>
 
-      {open && options.length > 0 && !exact && (
+      {open && items.length > 0 && !exact && (
         <ul
           id={listId}
           role="listbox"
           className="absolute z-30 left-0 right-0 mt-1.5 rounded-xl border border-border bg-surface shadow-xl overflow-hidden"
         >
-          {options.map((s, i) => (
-            <li key={s} role="option" aria-selected={i === active}>
+          {items.map((it, i) => (
+            <li key={(it.own ? "own:" : "") + it.value} role="option" aria-selected={i === active}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(s)}
+                onClick={() => pick(it.value)}
                 onMouseEnter={() => setActive(i)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors ${
                   i === active ? "bg-card-hover" : ""
-                }`}
+                } ${it.own ? "border-t border-border-subtle" : ""}`}
               >
-                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-pink-500 text-white text-[11px] font-black flex items-center justify-center shrink-0">
-                  {s[0]}
-                </span>
-                <span className="truncate">{s}</span>
+                {it.own ? (
+                  <span className="w-7 h-7 rounded-full border border-dashed border-on-surface-muted text-on-surface-muted flex items-center justify-center shrink-0">
+                    <Pencil size={12} />
+                  </span>
+                ) : (
+                  <span className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-pink-500 text-white text-[11px] font-black flex items-center justify-center shrink-0">
+                    {it.value[0]}
+                  </span>
+                )}
+                {it.own ? (
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{it.value}</span>
+                    <span className="block text-[10px] text-on-surface-muted">
+                      Жагсаалтад алга — ингэж бичих
+                    </span>
+                  </span>
+                ) : (
+                  <span className="truncate">{it.value}</span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
 
-      {showWarn && (
-        <p className="text-[10px] text-amber-500 mt-1">
-          Жагсаалтад алга — бүтэн нэрийг зөв бичсэн эсэхээ шалгаарай.
+      {showNote && (
+        <p className="text-[10px] text-on-surface-muted mt-1">
+          Жагсаалтад байхгүй нэр — бичсэнээр чинь хадгална. Бүтэн нэрээ зөв бичээрэй.
         </p>
       )}
     </div>
@@ -239,14 +262,17 @@ export default function SuperlativesPanel() {
           const raw = localStorage.getItem(draftKey.current);
           if (raw) local = JSON.parse(raw);
         } catch {}
-        const serverTime = data.submittedAt ? new Date(data.submittedAt).getTime() : 0;
         let initial = emptyDraft();
-        if (local?.draft && local.savedAt > serverTime) {
-          for (const c of CATS) initial[c.id] = padList(local.draft[c.id]);
-          setDirty(true);
-        } else if (Array.isArray(data.answers)) {
+        if (Array.isArray(data.answers)) {
+          // Санал илгээсэн бол түгжигдэнэ: зөвхөн серверийн хувилбарыг харуулна
           initial = fromAnswers(data.answers);
           setView("done");
+          try {
+            localStorage.removeItem(draftKey.current);
+          } catch {}
+        } else if (local?.draft) {
+          for (const c of CATS) initial[c.id] = padList(local.draft[c.id]);
+          setDirty(true);
         }
         setDraft(initial);
         const firstOpen = CATS.findIndex((c) => !isComplete(initial[c.id]));
@@ -284,6 +310,9 @@ export default function SuperlativesPanel() {
       behavior: "smooth",
     });
   }, [step, view]);
+
+  // Нэг удаа илгээсэн санал өөрчлөгдөхгүй
+  const locked = !!submittedAt;
 
   const completeCount = useMemo(() => CATS.filter((c) => isComplete(draft[c.id])).length, [draft]);
   const allDone = completeCount === TOTAL;
@@ -337,7 +366,7 @@ export default function SuperlativesPanel() {
       try {
         localStorage.removeItem(draftKey.current);
       } catch {}
-      toast.success(wasSubmitted ? "Санал шинэчлэгдлээ ✨" : "Санал амжилттай илгээгдлээ 🎉");
+      toast.success(wasSubmitted ? "Санал хадгалагдлаа" : "Санал амжилттай илгээгдлээ 🎉");
       setView("done");
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
@@ -409,13 +438,13 @@ export default function SuperlativesPanel() {
         {view === "step" && (
           <p className="relative text-[11px] text-on-surface-muted mt-3 leading-relaxed">
             Категори бүрт ангийнхнаасаа <b className="text-on-surface">{MIN_NOMINEES}-{MAX_NOMINEES}</b> хүнийг
-            бүтэн нэрээр нь сонгоод, яагаад сонгосноо бичээрэй. Саналыг зөвхөн багш нэгтгэж харна.
+            бүтэн нэрээр нь сонгоод, яагаад сонгосноо бичээрэй. Санал нэг л удаа өгөгдөнө, илгээсний дараа өөрчлөх боломжгүй.
           </p>
         )}
       </div>
 
       {/* ── Категорийн chip-үүд ── */}
-      {view !== "done" && (
+      {view !== "done" && !locked && (
         <div ref={stripRef} className="relative mt-3 overflow-x-auto no-scrollbar [contain:inline-size]">
           <div className="flex gap-1.5 w-max py-1.5 px-1">
             {CATS.map((c, i) => {
@@ -590,8 +619,9 @@ export default function SuperlativesPanel() {
               return (
                 <button
                   key={c.id}
-                  onClick={() => goTo(i)}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-card-hover transition-colors"
+                  onClick={() => !locked && goTo(i)}
+                  disabled={locked}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left enabled:hover:bg-card-hover transition-colors"
                 >
                   <span className="text-xl w-7 text-center shrink-0">{c.emoji}</span>
                   <div className="flex-1 min-w-0">
@@ -600,11 +630,24 @@ export default function SuperlativesPanel() {
                       {names.length ? names.join(", ") : "Бөглөөгүй"}
                     </p>
                   </div>
-                  <Pencil size={14} className="text-on-surface-muted shrink-0" />
+                  {!locked && <Pencil size={14} className="text-on-surface-muted shrink-0" />}
                 </button>
               );
             })}
           </div>
+          {locked ? (
+            <button
+              type="button"
+              onClick={() => setView("done")}
+              className="w-full flex items-center justify-center gap-2 rounded-2xl py-3.5 font-bold text-sm border border-border hover:bg-card-hover transition-colors"
+            >
+              <ArrowLeft size={16} /> Буцах
+            </button>
+          ) : (
+          <>
+          <p className="text-xs text-amber-500 font-bold text-center">
+            Илгээсний дараа саналаа өөрчлөх боломжгүй. Сайн шалгаарай.
+          </p>
           <button
             type="button"
             onClick={submit}
@@ -615,10 +658,12 @@ export default function SuperlativesPanel() {
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <>
-                <Send size={16} /> {submittedAt ? "Шинэчилж илгээх" : "Санал илгээх"}
+                <Send size={16} /> Санал илгээх
               </>
             )}
           </button>
+          </>
+          )}
         </div>
       )}
 
@@ -634,14 +679,14 @@ export default function SuperlativesPanel() {
           </div>
           <p className="font-black text-lg mt-3">Санал илгээгдсэн 🎉</p>
           <p className="text-xs text-on-surface-muted mt-1">
-            Баярлалаа! Дүнг багш нэгтгэнэ. Хүссэн үедээ засаж болно.
+            Баярлалаа! Санал нэг удаа өгөгддөг тул өөрчлөх боломжгүй.
           </p>
           <button
             type="button"
             onClick={() => setView("review")}
             className="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold border border-border hover:bg-card-hover transition-colors"
           >
-            <Pencil size={14} /> Саналаа харах / засах
+            <Eye size={14} /> Саналаа харах
           </button>
         </motion.div>
       )}

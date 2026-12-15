@@ -14,7 +14,10 @@ import {
   Shield,
   ArrowRight,
   GraduationCap,
+  Eye,
 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { canSeeVoteDetails } from "@/lib/superlatives";
 
 const items: { icon: LucideIcon; label: string; href: string }[] = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/admin" },
@@ -37,6 +40,15 @@ function isActive(pathname: string, href: string) {
 export default function AdminSidebar() {
   const router = useRouter();
   const pathname = usePathname();
+  // "Хэн хэнд санал өгсөн" холбоос зөвхөн zoloo-д (API нь өөрөө эрх шалгана)
+  const [showVotes, setShowVotes] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShowVotes(canSeeVoteDetails(localStorage.getItem("name"))), 0);
+    return () => clearTimeout(t);
+  }, []);
+  const navItems = showVotes
+    ? [...items, { icon: Eye, label: "Хэн хэнд санал өгсөн", href: "/admin/votes" }]
+    : items;
 
   return (
     <aside className="hidden lg:flex flex-col w-60 shrink-0 h-screen sticky top-0 border-r border-border bg-surface/80 backdrop-blur-xl">
@@ -55,7 +67,7 @@ export default function AdminSidebar() {
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
-        {items.map((item) => {
+        {navItems.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (

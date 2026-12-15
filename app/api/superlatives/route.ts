@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
 /**
  * PUT /api/superlatives
  * Body: { answers: [{ categoryId, nominees: [{ fullName, reason }] }] }
- * Бүх категорид 1-3 хүн. Дахин илгээвэл өмнөхийг шинэчилнэ.
+ * Бүх категорид 2-3 хүн. Нэг хүн нэг л удаа илгээнэ (дахин илгээвэл 409).
  */
 export async function PUT(req: NextRequest) {
   try {
@@ -63,11 +63,19 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: result.error } satisfies ApiError, { status: 400 });
     }
 
-    const saved = await prisma.superlativeBallot.upsert({
-      where: { voterName: name },
-      create: { voterName: name, answers: result.answers },
-      update: { answers: result.answers },
-    });
+    // Санал нэг удаа: аль хэдийн илгээсэн бол өөрчлөхгүй (voterName unique → P2002)
+    const saved = await prisma.superlativeBallot
+      .create({ data: { voterName: name, answers: result.answers } })
+      .catch((e: { code?: string }) => {
+        if (e?.code === "P2002") return null;
+        throw e;
+      });
+    if (!saved) {
+      return NextResponse.json(
+        { error: "Та саналаа аль хэдийн өгсөн байна. Өөрчлөх боломжгүй." } satisfies ApiError,
+        { status: 409 },
+      );
+    }
 
     return NextResponse.json({ ok: true, submittedAt: saved.updatedAt });
   } catch (e) {
