@@ -55,7 +55,7 @@ function JoinForm() {
   }
 
   const inputCls =
-    "w-full rounded-xl bg-white/[0.04] border border-white/[0.1] px-4 py-3 text-sm outline-none focus:border-amber-500/50 transition-colors";
+    "w-full rounded-xl bg-surface-elevated border border-border px-4 py-3 text-sm outline-none focus:border-amber-500/50 transition-colors";
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex items-center justify-center p-5">
@@ -85,7 +85,7 @@ function JoinForm() {
         ) : (
           <form
             onSubmit={onSubmit}
-            className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-5 space-y-3"
+            className="rounded-3xl border border-border-subtle bg-surface-elevated p-5 space-y-3"
           >
             <label className="block">
               <span className="text-[11px] font-bold text-on-surface-muted">Нэвтрэх нэр</span>

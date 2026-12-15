@@ -185,7 +185,7 @@ export default function SuperlativesPanel() {
 
   if (loading) {
     return (
-      <div className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-6 flex items-center justify-center">
+      <div className="rounded-3xl border border-border-subtle bg-surface-elevated p-6 flex items-center justify-center">
         <Loader2 size={20} className="animate-spin text-on-surface-muted" />
       </div>
     );
@@ -212,7 +212,7 @@ export default function SuperlativesPanel() {
   return (
     <section>
       {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl p-5 mb-3">
+      <div className="relative overflow-hidden rounded-3xl border border-border-subtle bg-surface-elevated backdrop-blur-xl p-5 mb-3">
         <div className="absolute -top-16 -right-16 w-40 h-40 bg-gradient-to-br from-amber-400 to-pink-500 rounded-full blur-[80px] opacity-20" />
         <div className="relative flex items-start gap-3">
           <div className="w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-pink-500 flex items-center justify-center shadow-lg shadow-pink-500/20">
@@ -242,7 +242,7 @@ export default function SuperlativesPanel() {
               <span className="text-on-surface-muted">Илгээгээгүй</span>
             )}
           </div>
-          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="h-1.5 rounded-full bg-border-subtle overflow-hidden">
             <div
               className="h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500 transition-all duration-500"
               style={{ width: `${(completeCount / total) * 100}%` }}
@@ -272,10 +272,10 @@ export default function SuperlativesPanel() {
               }}
               className={`rounded-2xl border transition-colors ${
                 isOpen
-                  ? "border-pink-500/30 bg-white/[0.04]"
+                  ? "border-pink-500/40 bg-surface-elevated"
                   : done
                     ? "border-emerald-500/20 bg-emerald-500/[0.03]"
-                    : "border-white/[0.08] bg-white/[0.02]"
+                    : "border-border-subtle bg-surface-elevated"
               }`}
             >
               <button
@@ -312,7 +312,7 @@ export default function SuperlativesPanel() {
                     return (
                       <div
                         key={i}
-                        className="rounded-xl border border-white/[0.06] bg-black/20 p-3 space-y-2"
+                        className="rounded-xl border border-border-subtle bg-surface-alt/60 p-3 space-y-2"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-muted">
@@ -340,7 +340,7 @@ export default function SuperlativesPanel() {
                           }
                           placeholder="Бүтэн нэр (сонгох эсвэл бичих)"
                           autoComplete="off"
-                          className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5 text-sm outline-none focus:border-pink-500/50 transition-colors"
+                          className="w-full rounded-xl bg-surface-elevated border border-border px-3 py-2.5 text-sm outline-none focus:border-pink-500/50 transition-colors"
                         />
                         {unknown && (
                           <p className="text-[10px] text-amber-400">
@@ -357,7 +357,7 @@ export default function SuperlativesPanel() {
                             )
                           }
                           placeholder="Яагаад энэ хүнийг сонгосон бэ?"
-                          className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5 text-sm outline-none focus:border-pink-500/50 transition-colors resize-none"
+                          className="w-full rounded-xl bg-surface-elevated border border-border px-3 py-2.5 text-sm outline-none focus:border-pink-500/50 transition-colors resize-none"
                         />
                       </div>
                     );
@@ -368,7 +368,7 @@ export default function SuperlativesPanel() {
                       <button
                         type="button"
                         onClick={() => update(cat.id, (l) => [...l, { fullName: "", reason: "" }])}
-                        className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/[0.12] py-2.5 text-xs font-bold text-on-surface-muted hover:text-on-surface hover:border-white/[0.25] transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-2.5 text-xs font-bold text-on-surface-muted hover:text-on-surface hover:border-on-surface-muted transition-colors"
                       >
                         <Plus size={14} /> Хүн нэмэх ({list.length}/{MAX_NOMINEES})
                       </button>
@@ -377,7 +377,7 @@ export default function SuperlativesPanel() {
                       <button
                         type="button"
                         onClick={() => focusCategory(SUPERLATIVE_CATEGORIES[idx + 1].id)}
-                        className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] py-2.5 text-xs font-bold hover:bg-white/[0.1] transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-card-hover border border-border-subtle py-2.5 text-xs font-bold hover:border-border transition-colors"
                       >
                         Дараах <ArrowRight size={14} />
                       </button>

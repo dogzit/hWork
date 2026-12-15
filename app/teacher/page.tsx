@@ -133,7 +133,7 @@ export default function TeacherPage() {
                   {data.totalBallots}
                   <span className="text-sm text-on-surface-muted font-bold">/{data.totalStudents}</span>
                 </p>
-                <div className="h-1.5 rounded-full bg-white/[0.06] mt-2 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-border-subtle mt-2 overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-amber-400 to-orange-500"
                     style={{ width: `${Math.min(pct, 100)}%` }}
@@ -246,7 +246,7 @@ export default function TeacherPage() {
                                   <span className="flex-1 min-w-0 font-semibold truncate">{n.name}</span>
                                   <span className="text-xs font-black tabular-nums">{n.votes}</span>
                                 </div>
-                                <div className="ml-7 mt-1.5 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                                <div className="ml-7 mt-1.5 h-1.5 rounded-full bg-border-subtle overflow-hidden">
                                   <div
                                     className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500"
                                     style={{ width: `${(n.votes / max) * 100}%` }}
