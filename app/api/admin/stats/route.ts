@@ -49,6 +49,7 @@ export async function GET(req: NextRequest) {
         select: { name: true },
       }),
       prisma.user.findMany({
+        where: { hidden: false },
         select: {
           name: true,
           fullName: true,

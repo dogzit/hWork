@@ -16,6 +16,7 @@ export async function notifyAllUsersByEmail(args: {
     const users = await prisma.user.findMany({
       where: {
         email: { not: null },
+        hidden: false,
         ...(args.exceptUserName
           ? { NOT: { name: args.exceptUserName } }
           : {}),

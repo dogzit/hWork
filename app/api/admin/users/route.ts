@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
       select: {
         name: true,
         role: true,
+        hidden: true,
         fullName: true,
         avatar: true,
         email: true,
@@ -40,8 +41,8 @@ export async function GET(req: NextRequest) {
 
 /**
  * PATCH /api/admin/users
- * Body: { name: string, role: "ADMIN" | "USER" }
- * Хэрэглэгчийн эрхийг өөрчлөх (өөрийн эрхийг хасахгүй)
+ * Body: { name: string, role: "ADMIN" | "USER" } эсвэл { name: string, hidden: boolean }
+ * Хэрэглэгчийн эрхийг өөрчлөх (өөрийн эрхийг хасахгүй), эсвэл жагсаалтаас нуух/харуулах
  */
 export async function PATCH(req: NextRequest) {
   try {
@@ -54,6 +55,7 @@ export async function PATCH(req: NextRequest) {
     const body = (await req.json().catch(() => null)) as {
       name?: unknown;
       role?: unknown;
+      hidden?: unknown;
     } | null;
 
     const name =
@@ -65,6 +67,23 @@ export async function PATCH(req: NextRequest) {
         status: 400,
       });
     }
+    // Нуух/харуулах: устгахгүй, зөвхөн сурагчийн жагсаалтуудаас нуина
+    if (typeof body?.hidden === "boolean") {
+      const updated = await prisma.user
+        .update({
+          where: { name },
+          data: { hidden: body.hidden },
+          select: { name: true, hidden: true },
+        })
+        .catch(() => null);
+      if (!updated) {
+        return NextResponse.json({ error: "Not found" } satisfies ApiError, {
+          status: 404,
+        });
+      }
+      return NextResponse.json(updated);
+    }
+
     if (role !== "ADMIN" && role !== "USER") {
       return NextResponse.json(
         { error: "role must be ADMIN or USER" } satisfies ApiError,

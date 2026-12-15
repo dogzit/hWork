@@ -11,6 +11,8 @@ model User {
   name        String       @unique
   // Хэрэглэгчийн эрх: USER | ADMIN
   role        String       @default("USER")
+  // true бол сурагчийн жагсаалт, хайлт, санал асуулга, мэдэгдэлд харагдахгүй (устгахгүй)
+  hidden      Boolean      @default(false)
   pinHash     String       @unique
   pinSalt     String
   avatar      String?

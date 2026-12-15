@@ -9,12 +9,15 @@ import {
   ShieldCheck,
   User as UserIcon,
   Loader2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import Skeleton from "@/app/_components/Skeleton";
 
 type AdminUser = {
   name: string;
   role: string;
+  hidden: boolean;
   fullName: string | null;
   avatar: string | null;
   email: string | null;
@@ -74,6 +77,27 @@ export default function AdminUsersPage() {
         ),
       );
       toast.error("Эрхийг өөрчлөхөд алдаа гарлаа");
+    } finally {
+      setToggling(null);
+    }
+  };
+
+  const toggleHidden = async (u: AdminUser) => {
+    if (toggling) return;
+    const next = !u.hidden;
+    setUsers((prev) => prev.map((x) => (x.name === u.name ? { ...x, hidden: next } : x)));
+    setToggling(u.name);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: u.name, hidden: next }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(next ? `${u.fullName || u.name} нуугдлаа` : `${u.fullName || u.name} харагдана`);
+    } catch {
+      setUsers((prev) => prev.map((x) => (x.name === u.name ? { ...x, hidden: u.hidden } : x)));
+      toast.error("Өөрчилж чадсангүй");
     } finally {
       setToggling(null);
     }
@@ -166,6 +190,11 @@ export default function AdminUsersPage() {
                           Та
                         </span>
                       )}
+                      {u.hidden && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-surface-alt text-on-surface-muted border border-border font-bold uppercase">
+                          Нуусан
+                        </span>
+                      )}
                     </div>
                     <p className="text-[10px] text-on-surface-muted truncate">
                       @{u.name}
@@ -175,6 +204,17 @@ export default function AdminUsersPage() {
 
                   {/* Role badge + toggle */}
                   <div className="flex items-center gap-2 shrink-0">
+                    {!isMe && (
+                      <button
+                        onClick={() => toggleHidden(u)}
+                        disabled={busy}
+                        title={u.hidden ? "Жагсаалтад харуулах" : "Сурагчийн жагсаалтаас нуух (устгахгүй)"}
+                        aria-label={u.hidden ? "Харуулах" : "Нуух"}
+                        className="p-1.5 rounded-xl border border-border text-on-surface-muted hover:text-on-surface hover:bg-card-hover transition-all disabled:opacity-40"
+                      >
+                        {u.hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                      </button>
+                    )}
                     <span
                       className={`hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider
                         ${isAdmin

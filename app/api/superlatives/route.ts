@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     const [ballot, users] = await Promise.all([
       prisma.superlativeBallot.findUnique({ where: { voterName: name } }),
       prisma.user.findMany({
-        where: { name: { not: "admin" }, role: { not: "TEACHER" } },
+        where: { name: { not: "admin" }, role: { not: "TEACHER" }, hidden: false },
         select: { name: true, fullName: true },
         orderBy: { fullName: "asc" },
       }),

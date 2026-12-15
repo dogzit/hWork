@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     const [ballots, users] = await Promise.all([
       prisma.superlativeBallot.findMany({ orderBy: { updatedAt: "asc" } }),
       prisma.user.findMany({
-        where: { name: { not: "admin" }, role: { not: "TEACHER" } },
+        where: { name: { not: "admin" }, role: { not: "TEACHER" }, hidden: false },
         select: { name: true, fullName: true },
       }),
     ]);

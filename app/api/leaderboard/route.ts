@@ -6,7 +6,7 @@ export async function GET() {
     // Хэрэглэгчид + нийт даалгавар + хэрэглэгч бүрийн хийсэн даалгаврын тоо
     const [users, totalHworks, checks] = await Promise.all([
       prisma.user.findMany({
-        where: { name: { not: "admin" }, role: { not: "TEACHER" } },
+        where: { name: { not: "admin" }, role: { not: "TEACHER" }, hidden: false },
         select: { name: true },
       }),
       prisma.hwork.count(),
